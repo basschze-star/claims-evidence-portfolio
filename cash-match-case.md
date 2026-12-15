@@ -15,6 +15,6 @@ I automated the matching and journal preparation. The workflow linked statements
 
 The workflow was used in the monthly reconciliation cycle. In one documented cycle, the journal totals reconciled to the Finance cash records with zero difference. The workflow prepared the journals and surfaced exceptions, while sign-off remained a human decision.
 
-## Connection to the prototype
+## Try the workflow
 
-The [claims evidence demo](index.html) applies the same design choice to a fictional repair invoice. It links evidence across records, checks the amount and routes discrepancies to a reviewer. The production Cash Match workflow served music royalties operations. The demo explores how that pattern could work in insurance claims intake.
+The [Cash Match demo](index.html) recreates the core reconciliation workflow with fictional data. Try a balanced receipt, a one-cent difference, or a duplicate source line that appears to balance. The demo shows the proposed journal and why an item can move forward for review or must be investigated.

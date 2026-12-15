@@ -1,25 +1,15 @@
-# Claim evidence reconciliation
+# Cash Match portfolio
 
-A standalone portfolio prototype for motor claims intake. Open `index.html` in a browser. It runs locally with embedded fictional records and makes no network requests.
+An anonymised production case and an interactive reconstruction of a royalty settlement-to-cash workflow.
 
-## Why this case
-
-This project applies a pattern I have used in settlement reconciliation and revenue recovery. Compare evidence across sources, link records only when the evidence agrees, and keep an explicit review path for discrepancies. Here the incoming record is a repair invoice and the candidate records are fictional motor claims.
-
-Read the [anonymised Cash Match production case](cash-match-case.md) for the workflow that inspired the demo.
+- [Production case study](cash-match-case.md) — my role, the controls I built and what went live.
+- [Interactive demo source](index.html) — download and open locally in a browser. It uses fictional data and makes no network requests.
 
 ## Show it in two minutes
 
-1. **Exact reference** — reconcile the invoice and show why the evidence check advances.
-2. **Exact reference, invoice €85 higher** — show where automation stops even though the claim reference matches.
-3. **Missing reference** — inspect the suggested claim and record a simulated reviewer decision with a reason.
-4. **Evaluation** — run all eight cases and inspect the expected and actual routes. The ambiguous case deliberately leaves two candidates on the shortlist.
+1. **Two statements and an adjustment** — trace each proposed journal line to source, then see the total reconcile exactly to the cash receipt.
+2. **Balances but a source line is duplicated** — show why a zero difference alone cannot make a journal ready for review.
+3. **Short by one cent** — see the difference and record a simulated reviewer action.
+4. **Evaluation** — run all eight fictional scenarios and compare the expected and actual routes.
 
-## Design choices
-
-- Exact matching and explicit evidence checks control the automatic route. A tiny logistic model trained on synthetic labelled feature pairs ranks candidates for the reviewer. Its model scores are not calibrated.
-- A missing or duplicated reference, previously used invoice number or disagreement in supporting fields goes to a person. Candidate ranking never overrides a failed check.
-- The prototype advances an evidence check only. It has no connection to insurer systems and makes no coverage, liability or payment decisions. The review log is simulated and lasts for the page session.
-- The fixtures verify example behaviour. They do not measure insurance accuracy or live time savings. The next step is a shadow-mode test with claims handlers, measuring incorrect links, unnecessary reviews and time to resolve exceptions.
-
-All code and data in this portfolio example were created for the demonstration. It is an independent example, with no employer or insurer data, source code, integrations or affiliation.
+The demo illustrates payment-level matching, source traceability, duplicate checks and an exact tie-out in cents. It prepares a simulated journal for human review and does not post anything. The browser reconstruction uses fictional identifiers, amounts and controls to illustrate the workflow. The case study describes the production work.
