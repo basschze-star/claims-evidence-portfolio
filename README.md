@@ -3,6 +3,7 @@
 An anonymised production case and an interactive reconstruction of a royalty settlement-to-cash workflow.
 
 - [Production case study](cash-match-case.md) — my role, the controls I built and what went live.
+- [Open the live Cash Match demo](https://basschze-star.github.io/claims-evidence-portfolio/)
 - [Interactive demo source](index.html) — download and open locally in a browser. It uses fictional data and makes no network requests.
 
 ## Show it in two minutes
