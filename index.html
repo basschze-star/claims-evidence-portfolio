@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim evidence reconciliation</title>
+<style>
+:root{color-scheme:light;--text:#142f3a;--blue:#064f68;--muted:#425d67;--line:#c8d8dd;--paper:#eef3f4}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:16px/1.5 "Segoe UI",sans-serif}main{max-width:1120px;margin:auto;padding:32px 22px 48px}header{margin-bottom:20px}h1{font-size:clamp(34px,6vw,51px);line-height:1.04;letter-spacing:-.05em;margin:0 0 10px}h2,h3,p{margin:0}h2{font-size:21px}h3{font-size:16px}header p,.muted{color:var(--muted)}header p{max-width:68ch}.work{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}.wide{margin-top:14px}.toolbar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:15px 0}.toolbar>label{flex:1;min-width:180px}label{display:block;font-weight:600}select,input,button{font:inherit}select,input{display:block;width:100%;margin-top:5px;border:1px solid #879fa8;border-radius:7px;background:white;color:var(--text);padding:7px}button{background:var(--blue);color:white;border:1px solid var(--blue);border-radius:7px;padding:7px 12px;font-weight:600;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1b81b8;outline-offset:3px}button:disabled{opacity:.55;cursor:default}table{border-collapse:collapse;width:100%;font-size:.92rem}th,td{text-align:left;padding:7px 8px;vertical-align:top;border-bottom:1px solid var(--line)}.scroll{overflow:auto}dl{display:grid;grid-template-columns:minmax(105px,1fr) 1.15fr;gap:4px 10px;margin:12px 0}dt{font-weight:600}dd{margin:0}.pill{display:inline-block;margin:12px 0;padding:4px 9px;border-radius:6px;background:#d9f3e8;color:#084b37;font-weight:700}.review{background:#ffebc5;color:#644400}.metrics{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.metric{background:var(--paper);border-radius:8px;padding:7px 10px}.metric strong{display:block;font-size:23px}.good{color:#075740}.bad{color:#993321}.form{border-top:1px solid var(--line);padding-top:10px;margin-top:12px}.form label{margin:8px 0}.form p{margin-top:8px}.form ul,#reviewLog ol{margin:7px 0;padding-left:22px}#result ul{margin:5px 0 12px;padding-left:22px}.between{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.muted{font-size:.92rem}details{margin-top:14px}summary{cursor:pointer;font-weight:600}details p{margin-top:7px}[hidden]{display:none!important}@media(max-width:720px){.work{grid-template-columns:1fr}main{padding:24px 12px}}
+</style>
+</head>
+<body><main>
+<header><h1>Claim evidence reconciliation</h1>
+<p>When a repair invoice arrives, can we link it to the right motor claim and move the evidence check forward? An independent prototype inspired by settlement reconciliation and recovery workflows. All records are fictional.</p></header>
+<div class="work">
+<section class="card"><h2>Incoming repair invoice</h2>
+<div class="toolbar"><label for="scenario">Scenario<select id="scenario"></select></label><button id="run">Reconcile</button></div>
+<dl id="invoice"></dl>
+<h3>Candidate claim records</h3><div class="scroll"><table><thead><tr><th scope="col">Claim</th><th scope="col">Vehicle</th><th scope="col">Supplier</th><th scope="col">Estimate</th></tr></thead><tbody id="records"></tbody></table></div>
+</section>
+<section class="card"><h2>Match and route</h2><p class="muted">Evidence check only. No coverage, liability or payment decision.</p><div id="result" aria-live="polite"></div></section>
+</div>
+<section class="card wide" hidden id="reviewLog"><h2>Reviewer decisions</h2><p class="muted">Simulated log for this page session.</p><ol id="reviewEntries"></ol></section>
+<section class="card wide"><div class="between"><h2>Evaluation</h2><button id="test">Run 8 fictional cases</button></div>
+<p class="muted">Compare the automatic route and reviewer shortlist with the expected outcome for each case.</p>
+<div aria-live="polite" id="results"></div>
+<details><summary>Model and decision boundary</summary>
+<p>A small logistic model ranks candidate links using reference, vehicle, supplier, amount and incident-date signals. It trains on synthetic labelled feature pairs. Its scores are ranking signals and are not calibrated probabilities.</p>
+<p>The route uses independent checks. Exactly one claim reference must match, the invoice number must be present and unused, and the vehicle, supplier, incident date and authorised repair estimate must agree. A model suggestion can help a reviewer find the right record when references are missing, ambiguous or conflicting.</p>
+<p>Before a pilot, have handlers label a representative sample and run in shadow mode. Measure wrong links advanced, unnecessary reviews, whether the right record appears in the shortlist, and time to resolve exceptions. This small fictional suite does not establish a production error rate.</p></details>
+</section>
+</main><script>
+"use strict";
+const A = {id:"MC-1042", vehicle:"V-217", supplier:"Cedar Repairs", date:"2026-11-18", amount:126000};
+const B = {id:"MC-1043", vehicle:"V-217", supplier:"Cedar Repairs", date:"2026-11-22", amount:126000};
+const C = {id:"MC-1061", vehicle:"V-489", supplier:"Harbour Motors", date:"2026-11-18", amount:126000};
+const invoice = {id:"INV-704", ref:A.id, vehicle:A.vehicle, supplier:A.supplier, date:A.date, amount:A.amount};
+const cases = [
+ {name:"Exact reference, evidence agrees", invoice, claims:[A,B,C], expected:"Advance evidence check", correct:A.id},
+ {name:"Missing reference, plausible match", invoice:{...invoice,ref:""}, claims:[A,C], expected:"Human review", correct:A.id},
+ {name:"Exact reference, invoice €85 higher", invoice:{...invoice,amount:134500}, claims:[A,C], expected:"Human review", correct:A.id},
+ {name:"Duplicate invoice", invoice, claims:[A,C], used:["INV-704"], expected:"Human review", correct:A.id},
+ {name:"Two plausible claims", invoice:{...invoice,ref:"",date:""}, claims:[A,B], expected:"Human review", correct:null, ambiguous:true},
+ {name:"Reference points to another vehicle", invoice:{...invoice,ref:C.id}, claims:[A,C], expected:"Human review", correct:A.id},
+ {name:"No link supported by the evidence", invoice:{id:"INV-911",ref:"MC-9999",vehicle:"V-980",supplier:"Maple Garage",date:"2026-11-27",amount:58000}, claims:[A,C], expected:"Human review", correct:null, noMatch:true},
+ {name:"Duplicate claim reference", invoice, claims:[A,{...C,id:A.id}], expected:"Human review", correct:null}
+];
+// Features are ordered as reference, vehicle, supplier, amount and incident date.
+// Labels represent fictional examples of whether the pair belongs to the same claim.
+const training = [
+ [1,1,1,1,1,1], [1,1,1,0,1,1], [0,1,1,1,1,1], [0,1,1,0,1,1],
+ [0,1,1,1,0,1], [0,1,0,1,1,1], [1,1,0,0,1,1], [0,1,1,0,0,1],
+ [1,0,0,1,1,0], [1,0,1,0,0,0], [0,0,1,1,1,0], [0,0,0,1,0,0],
+ [0,0,1,0,1,0], [0,1,0,0,0,0], [0,0,0,0,0,0], [0,0,1,1,0,0]
+];
+const sigmoid = score => 1 / (1 + Math.exp(-score));
+const dot = (a,b) => a.reduce((sum,value,index) => sum + value*b[index], 0);
+function fit() {
+ const weights = [0,0,0,0,0,0];
+ for (let epoch=0;epoch<1500;epoch++) {
+   for (const [ref,vehicle,supplier,amount,date,label] of training) {
+     const features = [1,ref,vehicle,supplier,amount,date];
+     const error = label - sigmoid(dot(weights,features));
+     for (let i=0;i<weights.length;i++) weights[i] += .04*(error*features[i] - .005*weights[i]);
+   }
+ }
+ return weights;
+}
+const weights = fit();
+const fieldNames = ["Claim reference","Vehicle","Supplier","Amount","Incident date"];
+function reconcile(scenario) {
+ const {invoice: item, claims, used=[]} = scenario;
+ const ranked = claims.map(claim => {
+   const flags = [item.ref && claim.id===item.ref, item.vehicle && claim.vehicle===item.vehicle,
+     item.supplier && claim.supplier===item.supplier, Number.isInteger(item.amount) && claim.amount===item.amount,
+     item.date && claim.date===item.date].map(Boolean);
+   return {claim, flags, score:sigmoid(dot(weights,[1,...flags.map(Number)]))};
+ }).sort((a,b)=>b.score-a.score);
+ const referenceMatches = ranked.filter(record=>record.flags[0]);
+ const reasons = [];
+ if (!item.id) reasons.push("Invoice number is missing.");
+ if (used.includes(item.id)) reasons.push("Invoice number has already been processed.");
+ if (!item.ref) reasons.push("Invoice has no claim reference.");
+ else if (referenceMatches.length===0) reasons.push("Claim reference was not found.");
+ else if (referenceMatches.length>1) reasons.push("Claim reference points to more than one record.");
+ else for (const [i, agrees] of referenceMatches[0].flags.entries()) {
+   if (i>0 && !agrees) reasons.push(fieldNames[i] + " is missing or differs from the referenced claim.");
+ }
+ // Limit the shortlist to records with a vehicle match and one additional corroborating field.
+ const shortlist = ranked.filter(({flags})=>flags[1] && (flags[2] || flags[3] || flags[4])).slice(0,2);
+ const ambiguous = shortlist.length===2 && Math.abs(shortlist[0].score-shortlist[1].score)<.05;
+ return {route:reasons.length ? "Human review" : "Advance evidence check", reasons, shortlist, ambiguous,
+   reference:referenceMatches.length===1 ? referenceMatches[0].claim : null};
+}
+function evaluate(){
+ return cases.map(item=>{
+   const result=reconcile(item);
+   const pass=result.route===item.expected &&
+     (!item.correct || result.shortlist[0]?.claim.id===item.correct) &&
+     (!item.ambiguous || result.ambiguous) && (!item.noMatch || result.shortlist.length===0);
+   return {item,result,pass};
+ });
+}
+if (typeof module!=="undefined") module.exports={reconcile,evaluate,cases};
+if (typeof document!=="undefined") {
+ const el=id=>document.getElementById(id);
+ function node(tag,text="",className=""){
+   const item=document.createElement(tag);item.textContent=text;item.className=className;return item;
+ }
+ const eur=amount=>Number.isInteger(amount) ? new Intl.NumberFormat("en-IE",{style:"currency",currency:"EUR"}).format(amount/100) : "Missing";
+ for(const [index,item] of cases.entries()){const option=node("option",item.name);option.value=index;el("scenario").append(option);}
+ const current=()=>cases[Number(el("scenario").value)];
+ function load(){
+   const {invoice:item,claims}=current();
+   const values=[["Invoice",item.id],["Claim reference",item.ref],["Vehicle",item.vehicle],["Supplier",item.supplier],["Incident date",item.date],["Invoice total",eur(item.amount)]];
+   el("invoice").replaceChildren(...values.flatMap(([label,value])=>[node("dt",label),node("dd",value || "Missing")]));
+   el("records").replaceChildren(...claims.map(claim=>{
+     const row=node("tr");row.append(...[claim.id,claim.vehicle,claim.supplier,eur(claim.amount)].map(value=>node("td",value)));return row;
+   }));
+   el("result").replaceChildren(node("p","Run reconciliation to compare the invoice with the claim records.","muted"));
+ }
+ function handoff(panel,item,result){
+   const form=node("form","","form");
+   const actionLabel=node("label","Reviewer action");
+   const action=node("select");action.id="reviewAction";actionLabel.htmlFor=action.id;
+   for (const choice of ["Request corrected evidence","Confirm link after verification","Escalate duplicate or conflict"]) action.append(node("option",choice));
+   const targetLabel=node("label","Confirmed claim record");
+   const target=node("select");target.id="reviewTarget";targetLabel.htmlFor=target.id;
+   const blank=node("option","Select claim record");blank.value="";target.append(blank);
+   for(const [i,claim] of item.claims.entries()) {
+     const option=node("option",claim.id + " / " + claim.vehicle + " / " + claim.date);option.value=String(i);target.append(option);
+   }
+   const noteLabel=node("label","Reviewer reason"), note=node("input");
+   note.id="reviewReason";note.type="text";note.required=true;note.maxLength=220;noteLabel.htmlFor=note.id;
+   const save=node("button","Record decision");save.type="submit";
+   const status=node("p","","muted");status.setAttribute("role","status");
+   function sync(){
+     const confirming=action.value==="Confirm link after verification";
+     targetLabel.hidden=target.hidden=!confirming;target.required=confirming;
+   }
+   action.addEventListener("change",sync);sync();
+   form.append(actionLabel,action,targetLabel,target,noteLabel,note,save,status);
+   form.addEventListener("submit",event=>{
+     event.preventDefault();
+     if(!note.value.trim()){status.textContent="Enter a reason.";note.focus();return;}
+     const selected=action.value==="Confirm link after verification" ? " · " + target.selectedOptions[0].textContent : "";
+     const row=node("li",item.invoice.id+" / "+item.name+" — "+action.value+selected+". "+note.value.trim()+" Original route: "+result.route+". "+result.reasons.join(" "));
+     el("reviewEntries").prepend(row);el("reviewLog").hidden=false;
+     action.disabled=target.disabled=note.disabled=save.disabled=true;status.textContent="Decision recorded.";
+   });
+   panel.append(form);
+ }
+ function show(){
+   const item=current(),result=reconcile(item),panel=el("result"),review=result.route==="Human review";
+   panel.replaceChildren(node("p",result.route,"pill"+(review?" review":"")));
+   if (review){
+     const checks=node("ul");checks.append(...result.reasons.map(reason=>node("li",reason)));panel.append(checks);
+   }
+   if(result.reference){
+     const reference=result.reference;
+     panel.append(node("p","Referenced record "+reference.id+" · "+reference.vehicle+" · "+reference.date,"muted"));
+     panel.append(node("p","Invoice "+eur(item.invoice.amount)+" / Estimate "+eur(reference.amount)+" / Difference "+eur(item.invoice.amount-reference.amount)));
+   }
+   if(review){
+     panel.append(node("h3",result.ambiguous?"Shortlist · two candidates too close to choose":"Model shortlist"));
+     if(!result.shortlist.length)panel.append(node("p","No candidate has enough supporting evidence.","muted"));
+     for(const candidate of result.shortlist){
+       const evidence=fieldNames.filter((_,index)=>candidate.flags[index]).join(", ");
+       panel.append(node("p",candidate.claim.id+" · "+candidate.claim.vehicle+" · "+candidate.claim.date+" · matching fields: "+evidence,"muted"));
+     }
+     handoff(panel,item,result);
+   } else panel.append(node("p","The invoice links to "+result.reference.id+". Send the evidence to the next intake step."));
+ }
+ function showEvaluation(){
+   const rows=evaluate();
+   const metrics=node("div","","metrics");
+   const unsafe=rows.filter(({item,result})=>result.route==="Advance evidence check" &&
+       (item.expected!=="Advance evidence check" || result.reference?.id!==item.correct)).length;
+   const reviewed=rows.filter(({item})=>item.correct && !item.invoice.ref);
+   const rankHits=reviewed.filter(({item,result})=>result.shortlist[0]?.claim.id===item.correct).length;
+   for(const [value,label] of [
+     [rows.filter(row=>row.pass).length+"/"+rows.length,"Cases passed"],
+     [String(unsafe),"Wrong or unsafe advances"],
+     [rankHits+"/"+reviewed.length,"Top-ranked links on labelled missing-reference cases"]
+   ]){
+     const metric=node("div","","metric");metric.append(node("strong",value),node("span",label));metrics.append(metric);
+   }
+   const wrap=node("div","","scroll"),table=node("table"),header=table.createTHead().insertRow();
+   for(const title of ["Scenario","Expected","Actual","Check"]){const th=node("th",title);th.scope="col";header.append(th);}
+   const tbody=table.createTBody();
+   for(const {item,result,pass} of rows){
+     const row=tbody.insertRow();row.append(node("td",item.name),node("td",item.expected),node("td",result.route),node("td",pass?"Pass":"Fail",pass?"good":"bad"));
+   }
+   wrap.append(table);el("results").replaceChildren(metrics,wrap);
+ }
+ el("scenario").addEventListener("change",load);
+ el("run").addEventListener("click",show);
+ el("test").addEventListener("click",showEvaluation);
+ load();
+}
+</script></body></html>
